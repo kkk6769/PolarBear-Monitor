@@ -822,7 +822,6 @@ func initAlertEngine() *AlertEngine {
 		DiskThreshold:   envFloat("POLARBEAR_ALERT_DISK", 90),
 		Duration:        time.Duration(envInt("POLARBEAR_ALERT_DURATION", 10)) * time.Second,
 		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 10)) * time.Second,
-		Cooldown:        time.Duration(envInt("POLARBEAR_ALERT_COOLDOWN", 300)) * time.Second,
 	}
 
 	var notifier *FCMNotifier
@@ -838,8 +837,8 @@ func initAlertEngine() *AlertEngine {
 
 	engine := newAlertEngine(cfg, notifier)
 	if cfg.Enabled {
-		log.Printf("[alert] enabled cpu>=%.0f%% mem>=%.0f%% disk>=%.0f%% dur=%s offline=%s cooldown=%s",
-			cfg.CPUThreshold, cfg.MemThreshold, cfg.DiskThreshold, cfg.Duration, cfg.OfflineDuration, cfg.Cooldown)
+		log.Printf("[alert] enabled cpu>=%.0f%% mem>=%.0f%% disk>=%.0f%% dur=%s offline=%s",
+			cfg.CPUThreshold, cfg.MemThreshold, cfg.DiskThreshold, cfg.Duration, cfg.OfflineDuration)
 		if notifier == nil {
 			log.Printf("[alert] no FCM credentials set; alerts will only be logged")
 		}
