@@ -106,9 +106,11 @@ Install-Agent -Server IP:PORT
 | `POLARBEAR_ALERT_MEM` | `90` | 内存告警阈值 (%) |
 | `POLARBEAR_ALERT_DISK` | `90` | 磁盘告警阈值 (%) |
 | `POLARBEAR_ALERT_DURATION` | `10` | 过载持续秒数 |
-| `POLARBEAR_ALERT_OFFLINE_DURATION` | `30` | 下线持续秒数 |
+| `POLARBEAR_ALERT_OFFLINE_DURATION` | `10` | 下线持续秒数 |
 | `POLARBEAR_ALERT_COOLDOWN` | `300` | 同项告警冷却秒数 |
 | `POLARBEAR_FCM_CREDENTIALS` | `(空)` | FCM service-account.json 路径 |
+
+> **手机推送（FCM）**：设 `POLARBEAR_ALERT_ENABLED=true`，并把 Firebase 的 `service-account.json`（含私钥，**切勿提交 git**）放到 `POLARBEAR_FCM_CREDENTIALS` 指定路径。安装脚本默认路径为 `/opt/polarbear/service-account.json`。
 
 ### Agent（agent.yaml）
 

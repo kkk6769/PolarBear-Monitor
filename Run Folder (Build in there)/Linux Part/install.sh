@@ -84,6 +84,34 @@ main_menu() {
 }
 
 # ==================== DASHBOARD ====================
+# 写 systemd 服务文件（install 和 update 共用，保证一致）
+write_dashboard_service() {
+    local http_port="$1" grpc_port="$2"
+    cat > /etc/systemd/system/polarbear-dashboard.service << EOF
+[Unit]
+Description=PolarBear Dashboard
+After=network.target
+[Service]
+Type=simple
+ExecStart=$INSTALL_DIR/polarbear-dashboard
+WorkingDirectory=$INSTALL_DIR
+Environment="POLARBEAR_HTTP_PORT=$http_port"
+Environment="POLARBEAR_GRPC_PORT=$grpc_port"
+Environment="POLARBEAR_ALERT_ENABLED=true"
+Environment="POLARBEAR_ALERT_CPU=90"
+Environment="POLARBEAR_ALERT_MEM=90"
+Environment="POLARBEAR_ALERT_DISK=90"
+Environment="POLARBEAR_ALERT_DURATION=10"
+Environment="POLARBEAR_ALERT_OFFLINE_DURATION=10"
+Environment="POLARBEAR_ALERT_COOLDOWN=300"
+Environment="POLARBEAR_FCM_CREDENTIALS=$INSTALL_DIR/service-account.json"
+Restart=always
+RestartSec=5
+[Install]
+WantedBy=multi-user.target
+EOF
+}
+
 install_dashboard() {
     require_root
     echo -e "\n${BOLD}── 安装 Dashboard${NC}"
@@ -118,21 +146,7 @@ install_dashboard() {
     chmod +x "$BIN"
 
     # systemd
-    cat > /etc/systemd/system/polarbear-dashboard.service << EOF
-[Unit]
-Description=PolarBear Dashboard
-After=network.target
-[Service]
-Type=simple
-ExecStart=$BIN
-WorkingDirectory=$INSTALL_DIR
-Environment="POLARBEAR_HTTP_PORT=$DASHBOARD_PORT"
-Environment="POLARBEAR_GRPC_PORT=$GRPC_PORT"
-Restart=always
-RestartSec=5
-[Install]
-WantedBy=multi-user.target
-EOF
+    write_dashboard_service "$DASHBOARD_PORT" "$GRPC_PORT"
 
     systemctl daemon-reload
     systemctl enable polarbear-dashboard 2>/dev/null || true
@@ -169,6 +183,14 @@ EOF
     echo -e "${GREEN}║  Win PS: irm https://raw.githubusercontent.com/kkk6769/PolarBear-Monitor/main/Run%20Folder%20(Build%20in%20there)/Windows%20Part/install-agent.ps1 | iex${NC}"
     echo -e "${GREEN}║           Install-Agent -Server $ip:$GRPC_PORT${NC}"
     echo -e "${GREEN}╚══════════════════════════════════════════╝${NC}"
+
+    # 检查 FCM service-account.json
+    if [ -f "$INSTALL_DIR/service-account.json" ]; then
+        echo -e "${GREEN}✅ 检测到 service-account.json，FCM 推送已就绪${NC}"
+    else
+        echo -e "${YELLOW}⚠ 未检测到 $INSTALL_DIR/service-account.json${NC}"
+        echo -e "${YELLOW}  请手动把该文件放到上述路径后执行: systemctl restart polarbear-dashboard${NC}"
+    fi
     pause
 }
 
@@ -284,6 +306,16 @@ update_dashboard() {
         systemctl start polarbear-dashboard 2>/dev/null
         pause; return
     fi
+
+    # 更新 systemd 服务（补上告警环境变量，保留当前端口）
+    local svc=/etc/systemd/system/polarbear-dashboard.service
+    local cur_http cur_grpc
+    cur_http=$(grep -oP 'POLARBEAR_HTTP_PORT=\K[0-9]+' "$svc" 2>/dev/null | head -1)
+    cur_grpc=$(grep -oP 'POLARBEAR_GRPC_PORT=\K[0-9]+' "$svc" 2>/dev/null | head -1)
+    cur_http=${cur_http:-8000}
+    cur_grpc=${cur_grpc:-8090}
+    write_dashboard_service "$cur_http" "$cur_grpc"
+    systemctl daemon-reload
 
     # restart
     systemctl start polarbear-dashboard 2>/dev/null

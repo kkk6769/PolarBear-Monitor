@@ -821,7 +821,7 @@ func initAlertEngine() *AlertEngine {
 		MemThreshold:    envFloat("POLARBEAR_ALERT_MEM", 90),
 		DiskThreshold:   envFloat("POLARBEAR_ALERT_DISK", 90),
 		Duration:        time.Duration(envInt("POLARBEAR_ALERT_DURATION", 10)) * time.Second,
-		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 30)) * time.Second,
+		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 10)) * time.Second,
 		Cooldown:        time.Duration(envInt("POLARBEAR_ALERT_COOLDOWN", 300)) * time.Second,
 	}
 

@@ -15,6 +15,8 @@
 ### 变更
 - 新增环境变量 `POLARBEAR_ALERT_*`、`POLARBEAR_FCM_CREDENTIALS`
 - 依赖新增 `golang.org/x/oauth2`
+- 离线告警默认时长 30s → 10s
+- `install.sh` 自动配置告警环境变量与 FCM 路径，支持无 FCM 老版本平滑升级
 
 ## [Version---1.7] — 2026-06-26
 
