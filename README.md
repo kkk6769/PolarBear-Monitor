@@ -128,6 +128,33 @@ debug: false                  # 调试模式
 
 ---
 
+## 告警推送配置
+
+> 触发条件：服务器下线、CPU / 内存 / 磁盘使用率超过阈值并持续一段时间，触发后经 FCM 推送到手机 App。
+
+### 服务端
+
+1. 到 [Firebase 控制台](https://console.firebase.google.com/) 建项目，在「项目设置 → 服务账号」生成并下载 `service-account.json`。
+2. 把 `service-account.json` 放到服务器（`install.sh` 默认路径 `/opt/polarbear/service-account.json`）。
+3. 用 `install.sh` 安装 / 更新会自动写好告警环境变量；手动部署则设置：
+   ```bash
+   POLARBEAR_ALERT_ENABLED=true
+   POLARBEAR_ALERT_CPU=90                 # 阈值 %
+   POLARBEAR_ALERT_MEM=90
+   POLARBEAR_ALERT_DISK=90
+   POLARBEAR_ALERT_DURATION=10            # 过载持续秒数
+   POLARBEAR_ALERT_OFFLINE_DURATION=10    # 下线持续秒数
+   POLARBEAR_ALERT_COOLDOWN=300           # 同项告警冷却秒数
+   POLARBEAR_FCM_CREDENTIALS=/opt/polarbear/service-account.json
+   ```
+4. 重启：`systemctl restart polarbear-dashboard`，日志出现 `[alert] FCM notifier ready` 即成功。
+
+### 手机端
+
+安装配套 Android App（PolarBear Panel Mobile），填好 Dashboard 地址即可接收推送。App 源码与安装说明见：https://github.com/kkk6769/PolarBear-Monitor-for-Android
+
+---
+
 ## 源码
 
 ```bash
@@ -232,8 +259,7 @@ polarbear-monitor/
 ## 已知限制
 
 - 无 TLS 加密（建议配合 Nginx/Caddy 反向代理）
-- 无告警/通知
-- 无历史趋势图表（仅实时数据）
+- 无长期历史数据（详情页仅有最近 60 秒实时折线图）
 - 无多用户/权限系统
 - OpenWrt 需手动配置 procd（参考 [PROGRESS.md](PROGRESS.md) 中的命令）
 - 仅支持 systemd Linux（无 SysV/Upstart 自动配置）
