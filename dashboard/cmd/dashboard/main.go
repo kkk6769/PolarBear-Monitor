@@ -821,7 +821,7 @@ func initAlertEngine() *AlertEngine {
 		MemThreshold:    envFloat("POLARBEAR_ALERT_MEM", 90),
 		DiskThreshold:   envFloat("POLARBEAR_ALERT_DISK", 90),
 		Duration:        time.Duration(envInt("POLARBEAR_ALERT_DURATION", 10)) * time.Second,
-		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 10)) * time.Second,
+		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 20)) * time.Second,
 	}
 
 	var notifier *FCMNotifier

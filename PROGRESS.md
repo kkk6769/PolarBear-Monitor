@@ -9,7 +9,7 @@
 ### 后端
 | 功能 | 说明 |
 |------|------|
-| 告警引擎 | 下线/CPU/内存/磁盘过载检测，边沿触发（告警/恢复各一次）+ 下线宽限期（离线默认 10s） |
+| 告警引擎 | 下线/CPU/内存/磁盘过载检测，边沿触发（告警/恢复各一次）+ 下线宽限期（离线默认 20s） |
 | FCM 推送 | `service-account.json` + OAuth2 调 FCM HTTP v1 API |
 | push/register | `POST /api/v1/push/register` 接收 App token，存 SQLite `push_tokens` |
 | 环境变量 | `POLARBEAR_ALERT_ENABLED/CPU/MEM/DISK/DURATION/OFFLINE_DURATION`、`POLARBEAR_FCM_CREDENTIALS` |
