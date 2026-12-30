@@ -7,7 +7,7 @@
 ## [Version---1.7] — 2026-06-26
 
 ### 新增
-- **React 前端重写**：Vite + React 18 + Tailwind CSS v3 替代纯 HTML
+- **React 前端重写**：Vite + React 19 + Tailwind CSS v3 替代纯 HTML
   - 机甲灰 + 电光蓝配色（`#16161c` 深色背景 / `#f5f5f7` 浅色背景）
   - Framer Motion 动画（卡片入场滑入、熊图标摇摆、脉冲在线灯、时钟逐字翻页）
   - Recharts 实时折线图（CPU / 内存+Swap / 磁盘 / 网络上下行）

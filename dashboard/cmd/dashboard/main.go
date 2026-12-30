@@ -101,6 +101,9 @@ func main() {
 	initAdminPassword()
 	loadServersFromDB()
 
+	// Start the coalesced state broadcaster (bounded to broadcastInterval).
+	go broadcastLoop()
+
 	grpcServer := createGRPCServer()
 	mux := http.NewServeMux()
 
@@ -357,7 +360,7 @@ func (s *monitorServer) ReportSystemState(stream pb.MonitorService_ReportSystemS
 			svr.Online = true
 		}
 		serversMu.Unlock()
-		broadcastServers()
+		requestBroadcast()
 	}
 }
 
@@ -607,6 +610,42 @@ func handleWebSocket(w http.ResponseWriter, r *http.Request) {
 	for {
 		if _, _, err := conn.ReadMessage(); err != nil {
 			break
+		}
+	}
+}
+
+// broadcastInterval bounds how often the dashboard pushes state snapshots to
+// browsers. Agents stream at high frequency; broadcasting on every message
+// makes aggregated totals (总上下行) flicker faster than the metric cadence
+// and out of sync with the rest of the data, so state updates are coalesced
+// into at most one flush per interval.
+const broadcastInterval = time.Second
+
+var (
+	broadcastMu    sync.Mutex
+	broadcastDirty bool
+)
+
+// requestBroadcast marks that in-memory server state changed and a snapshot
+// should be pushed. It never blocks the gRPC stream.
+func requestBroadcast() {
+	broadcastMu.Lock()
+	broadcastDirty = true
+	broadcastMu.Unlock()
+}
+
+// broadcastLoop flushes pending snapshots at a bounded rate so every client
+// receives one consistent, fully-synchronized snapshot per interval.
+func broadcastLoop() {
+	ticker := time.NewTicker(broadcastInterval)
+	defer ticker.Stop()
+	for range ticker.C {
+		broadcastMu.Lock()
+		dirty := broadcastDirty
+		broadcastDirty = false
+		broadcastMu.Unlock()
+		if dirty {
+			broadcastServers()
 		}
 	}
 }

@@ -10,7 +10,7 @@
 
 | 功能 | 说明 |
 |------|------|
-| React SPA | Vite 8 + React 18 + TypeScript，替代纯 HTML |
+| React SPA | Vite 8 + React 19 + TypeScript，替代纯 HTML |
 | Tailwind CSS v3 | PostCSS + `.mjs` 配置，深色主题 |
 | Framer Motion | 卡片入场动画、熊图标摇摆、脉冲在线指示灯 |
 | Recharts 图表 | AreaChart 实时折线图，1s 刷新，精准 Tooltip |
@@ -29,6 +29,7 @@
 | 磁盘 IO 监控 | Agent `disk.IOCounters()` 汇总读写速率，差分计算 |
 | 负载格式化 | `fmt.Sprintf("%.1f")` 一位小数 |
 | 磁盘 IO API 字段 | `DiskReadSpeedFmt` / `DiskWriteSpeedFmt` |
+| 广播节流 | 状态流广播合并为最多 1 次/秒，修复总上下行刷新过快、未与其它信息同步 |
 
 
 ### 部署
@@ -119,7 +120,7 @@
 
 ## 二、待修复 (Bug)
 
-（暂无）
+- （无）
 
 ---
 
@@ -137,6 +138,5 @@
 - 无告警/通知功能
 - 无历史数据图表（仅实时展示）
 - 无 Dashboard 到 Agent 的命令下发（设计如此）
-- 前端无框架，纯原生 HTML/JS（设计如此）
 - HTTP 框架为 net/http 标准库（设计如此）
 - gRPC 编码为 JSON 而非 Protobuf（设计如此）

@@ -20,7 +20,7 @@
 | 层 | 技术 |
 |------|------|
 | 后端 | Go 1.26, gRPC, GORM + SQLite |
-| 前端 | React 18, Vite 8, Tailwind CSS v3, Recharts, Framer Motion |
+| 前端 | React 19, Vite 8, Tailwind CSS v3, Recharts, Framer Motion |
 | 通信 | gRPC (Agent→Dashboard), WebSocket (Dashboard→Browser) |
 | 认证 | bcrypt + HMAC-SHA256 Cookie |
 
@@ -211,7 +211,7 @@ polarbear-monitor/
 | **JSON 编码 gRPC** | 替换默认 Protobuf 编码，方便调试、兼容非 Go 客户端 |
 | **SQLite + GORM** | 单文件数据库，零运维 |
 | **内嵌前端** | `embed.FS` 打包进二进制，单文件部署 |
-| **原生 HTML/JS 前端** | 无 React/Vue 依赖，极简加载 |
+| **React 19 前端** | Vite 8 + Tailwind v3 + Recharts + Framer Motion 构建的 SPA |
 | **静态编译** | `CGO_ENABLED=0`，无 glibc 依赖，任意 Linux 可运行 |
 | **~7 个直接依赖** | 尽量保持精简 |
 
