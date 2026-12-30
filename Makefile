@@ -6,7 +6,7 @@
 
 .PHONY: all agent dashboard proto clean build-all
 
-VERSION    ?= dev
+VERSION    ?= 2.0
 LDFLAGS    := -s -w -X github.com/polarbear/monitor/agent/monitor.Version=$(VERSION)
 DIST_DIR   := "Run Folder (Build in there)"
 

@@ -1,6 +1,7 @@
 # 🐻‍❄️ PolarBear Monitor
 
 [![GitHub](https://img.shields.io/badge/GitHub-kkk6769%2FPolarBear--Monitor-blue?logo=github)](https://github.com/kkk6769/PolarBear-Monitor)
+[![Version](https://img.shields.io/badge/version-2.0-blue)](https://github.com/kkk6769/PolarBear-Monitor)
 
 精简单向服务器监控系统。**Agent 只上报，Dashboard 只接收**——不对探针下发任何命令、不执行远程任务。
 
@@ -14,6 +15,7 @@
 - **IP 归属地** — ip-api.com 查询 IP 国家，flagcdn.com 国旗图标，7 天缓存，私有 IP 自动跳过
 - **管理后台** — bcrypt 密码认证 + HMAC-SHA256 Cookie，排序/改名/备注/删除服务器
 - **单二进制部署** — Go `embed.FS` 打包前端，一个文件即整个系统
+- **手机告警推送** — 下线 / CPU / 内存 / 磁盘过载（阈值 + 持续时长）触发 FCM 推送，配套 Android App
 
 ## 技术栈
 
@@ -23,6 +25,7 @@
 | 前端 | React 19, Vite 8, Tailwind CSS v3, Recharts, Framer Motion |
 | 通信 | gRPC (Agent→Dashboard), WebSocket (Dashboard→Browser) |
 | 认证 | bcrypt + HMAC-SHA256 Cookie |
+| 推送 | FCM (Firebase Cloud Messaging) HTTP v1 |
 
 ## 架构
 

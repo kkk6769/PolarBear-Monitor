@@ -4,15 +4,26 @@
 
 ---
 
-## v1.8 (2026-12-30)
+## v2.0 (2026-12-30)
 
 ### 后端
 | 功能 | 说明 |
 |------|------|
-| 告警引擎 | 下线/CPU/内存/磁盘过载检测，持续超标判定 + 冷却去重 + 下线宽限期 |
+| 告警引擎 | 下线/CPU/内存/磁盘过载检测，持续超标判定 + 冷却去重 + 下线宽限期（离线默认 10s） |
 | FCM 推送 | `service-account.json` + OAuth2 调 FCM HTTP v1 API |
 | push/register | `POST /api/v1/push/register` 接收 App token，存 SQLite `push_tokens` |
 | 环境变量 | `POLARBEAR_ALERT_ENABLED/CPU/MEM/DISK/DURATION/OFFLINE_DURATION/COOLDOWN`、`POLARBEAR_FCM_CREDENTIALS` |
+
+### 部署
+| 项目 | 说明 |
+|------|------|
+| install.sh | systemd 自动写入告警环境变量 + FCM 路径，支持无 FCM 老版本平滑升级 |
+| service-account.json | 私钥文件放 `/opt/polarbear/service-account.json`，不入 git、不嵌入二进制 |
+
+### App
+| 项目 | 说明 |
+|------|------|
+| PolarBear Panel Mobile | 独立 Android App：填 Dashboard 地址查看面板 + FCM 推送接收 |
 
 ## v1.7 (2026-06-26)
 

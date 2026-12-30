@@ -18,7 +18,7 @@ import (
 	pb "github.com/polarbear/monitor/proto"
 )
 
-var version = "dev"
+var version = "2.0"
 
 // AgentConfig Agent 配置
 type AgentConfig struct {

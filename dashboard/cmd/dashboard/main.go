@@ -78,7 +78,7 @@ func main() {
 	flag.Parse()
 
 	if *showVersion {
-		fmt.Println("PolarBear Dashboard dev")
+		fmt.Println("PolarBear Dashboard 2.0")
 		return
 	}
 
