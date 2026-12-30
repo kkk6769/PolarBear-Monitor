@@ -4,6 +4,18 @@
 
 ---
 
+## [Version---1.8] — 2026-12-30
+
+### 新增
+- **手机告警推送**：下线 / CPU / 内存 / 磁盘过载（阈值 + 持续时长）触发 FCM 推送
+- `POST /api/v1/push/register` 接收 App 上报的 FCM token，SQLite 持久化
+- 告警引擎：持续超标判定、冷却去重、下线宽限期扫描
+- FCM notifier：`service-account.json` + OAuth2 调 FCM HTTP v1 API
+
+### 变更
+- 新增环境变量 `POLARBEAR_ALERT_*`、`POLARBEAR_FCM_CREDENTIALS`
+- 依赖新增 `golang.org/x/oauth2`
+
 ## [Version---1.7] — 2026-06-26
 
 ### 新增

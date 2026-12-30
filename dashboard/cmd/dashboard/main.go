@@ -65,6 +65,9 @@ var (
 
 	// auth
 	authSecret []byte // HMAC secret for signing admin cookies
+
+	// alerting
+	alertEngine *AlertEngine
 )
 
 var geoClient = &http.Client{Timeout: 3 * time.Second}
@@ -97,12 +100,16 @@ func main() {
 	if err != nil {
 		log.Fatalf("open db: %v", err)
 	}
-	db.AutoMigrate(&model.Server{}, &model.AdminSetting{}, &model.IPCache{})
+	db.AutoMigrate(&model.Server{}, &model.AdminSetting{}, &model.IPCache{}, &model.PushToken{})
 	initAdminPassword()
+	alertEngine = initAlertEngine()
 	loadServersFromDB()
 
 	// Start the coalesced state broadcaster (bounded to broadcastInterval).
 	go broadcastLoop()
+
+	// Start the offline-alert sweep.
+	go alertSweepLoop()
 
 	grpcServer := createGRPCServer()
 	mux := http.NewServeMux()
@@ -114,6 +121,7 @@ func main() {
 	mux.HandleFunc("/api/v1/admin/login", handleAdminLogin)
 	mux.HandleFunc("/api/v1/admin/logout", handleAdminLogout)
 	mux.HandleFunc("/api/v1/admin/check", handleAdminCheck)
+	mux.HandleFunc("/api/v1/push/register", handlePushRegister)
 	mux.HandleFunc("/admin", handleAdmin)
 	mux.HandleFunc("/ws", handleWebSocket)
 
@@ -153,6 +161,9 @@ func loadServersFromDB() {
 	for i := range svrs {
 		svrs[i].Online = false
 		servers[svrs[i].ID] = &svrs[i]
+		if alertEngine != nil {
+			alertEngine.MarkOffline(svrs[i].ID, svrs[i].Name, svrs[i].IP)
+		}
 	}
 	serversMu.Unlock()
 }
@@ -211,6 +222,8 @@ func (s *monitorServer) ReportSystemInfo(ctx context.Context, host *pb.Host) (*p
 	db.Save(svr)
 	servers[svr.ID] = svr
 	serversMu.Unlock()
+
+	alertEngine.MarkOnline(svr.ID, svr.Name, ip)
 
 	// async geo lookup (don't block the gRPC response)
 	go updateGeoIP(svr.ID, ip)
@@ -328,29 +341,38 @@ func (s *monitorServer) ReportSystemState(stream pb.MonitorService_ReportSystemS
 	}
 
 	// 流启动时恢复 Online 标记（Agent 已明确在线）
+	var name, ip string
 	serversMu.Lock()
 	if svr, ok := servers[serverID]; ok {
 		svr.Online = true
 		db.Model(svr).Update("online", true)
+		name = svr.Name
+		ip = svr.IP
 	}
 	serversMu.Unlock()
+	alertEngine.MarkOnline(serverID, name, ip)
 
 	for {
 		state, err := stream.Recv()
 		if err != nil {
 			log.Printf("[agent] stream closed: uuid=%s id=%d err=%v", uuid, serverID, err)
 			if serverID > 0 {
+				var svrName, svrIP string
 				serversMu.Lock()
 				if svr, ok := servers[serverID]; ok {
 					svr.Online = false
 					db.Save(svr)
+					svrName = svr.Name
+					svrIP = svr.IP
 				}
 				serversMu.Unlock()
+				alertEngine.MarkOffline(serverID, svrName, svrIP)
 				broadcastServers()
 			}
 			return err
 		}
 		inner := model.PB2State(state)
+		var svrName, svrIP, svrHostJSON string
 		serversMu.Lock()
 		if svr, ok := servers[serverID]; ok {
 			stateJSON, _ := json.Marshal(inner)
@@ -358,8 +380,22 @@ func (s *monitorServer) ReportSystemState(stream pb.MonitorService_ReportSystemS
 			svr.LastActive = time.Now()
 			// 每次成功接收数据都确保 Online=true，防御旧流关闭覆盖 Online 的竞态
 			svr.Online = true
+			svrName = svr.Name
+			svrIP = svr.IP
+			svrHostJSON = svr.Host
 		}
 		serversMu.Unlock()
+
+		if alertEngine.Enabled() {
+			var host *model.Host
+			if svrHostJSON != "" {
+				var h model.Host
+				if json.Unmarshal([]byte(svrHostJSON), &h) == nil {
+					host = &h
+				}
+			}
+			alertEngine.CheckState(serverID, svrName, svrIP, host, inner)
+		}
 		requestBroadcast()
 	}
 }
@@ -774,4 +810,98 @@ func envInt(key string, def int) int {
 func writeJSON(w http.ResponseWriter, v interface{}) {
 	w.Header().Set("Content-Type", "application/json")
 	json.NewEncoder(w).Encode(v)
+}
+
+// ==================== Alerting ====================
+
+func initAlertEngine() *AlertEngine {
+	cfg := AlertConfig{
+		Enabled:         envBool("POLARBEAR_ALERT_ENABLED", false),
+		CPUThreshold:    envFloat("POLARBEAR_ALERT_CPU", 90),
+		MemThreshold:    envFloat("POLARBEAR_ALERT_MEM", 90),
+		DiskThreshold:   envFloat("POLARBEAR_ALERT_DISK", 90),
+		Duration:        time.Duration(envInt("POLARBEAR_ALERT_DURATION", 10)) * time.Second,
+		OfflineDuration: time.Duration(envInt("POLARBEAR_ALERT_OFFLINE_DURATION", 30)) * time.Second,
+		Cooldown:        time.Duration(envInt("POLARBEAR_ALERT_COOLDOWN", 300)) * time.Second,
+	}
+
+	var notifier *FCMNotifier
+	if credPath := envStr("POLARBEAR_FCM_CREDENTIALS", ""); credPath != "" {
+		n, err := newFCMNotifier(credPath)
+		if err != nil {
+			log.Printf("[alert] FCM notifier init failed (alerts will only log): %v", err)
+		} else {
+			notifier = n
+			log.Printf("[alert] FCM notifier ready (project=%s)", n.projectID)
+		}
+	}
+
+	engine := newAlertEngine(cfg, notifier)
+	if cfg.Enabled {
+		log.Printf("[alert] enabled cpu>=%.0f%% mem>=%.0f%% disk>=%.0f%% dur=%s offline=%s cooldown=%s",
+			cfg.CPUThreshold, cfg.MemThreshold, cfg.DiskThreshold, cfg.Duration, cfg.OfflineDuration, cfg.Cooldown)
+		if notifier == nil {
+			log.Printf("[alert] no FCM credentials set; alerts will only be logged")
+		}
+	}
+	return engine
+}
+
+func alertSweepLoop() {
+	if !alertEngine.Enabled() {
+		return
+	}
+	ticker := time.NewTicker(5 * time.Second)
+	defer ticker.Stop()
+	for range ticker.C {
+		alertEngine.SweepOffline()
+	}
+}
+
+// handlePushRegister receives an FCM device token from the mobile app.
+func handlePushRegister(w http.ResponseWriter, r *http.Request) {
+	if r.Method != http.MethodPost {
+		http.Error(w, "method not allowed", 405)
+		return
+	}
+	var body struct {
+		Token    string `json:"token"`
+		Platform string `json:"platform"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&body); err != nil || body.Token == "" {
+		writeJSON(w, map[string]interface{}{"ok": false, "error": "invalid token"})
+		return
+	}
+	if body.Platform == "" {
+		body.Platform = "android"
+	}
+	var existing model.PushToken
+	if err := db.Where("token = ?", body.Token).First(&existing).Error; err == nil {
+		existing.Platform = body.Platform
+		db.Save(&existing)
+	} else {
+		db.Create(&model.PushToken{Token: body.Token, Platform: body.Platform})
+	}
+	log.Printf("[push] registered token platform=%s", body.Platform)
+	writeJSON(w, map[string]interface{}{"ok": true})
+}
+
+// envBool reads an env var as bool with a default fallback.
+func envBool(key string, def bool) bool {
+	if v := os.Getenv(key); v != "" {
+		if b, err := strconv.ParseBool(v); err == nil {
+			return b
+		}
+	}
+	return def
+}
+
+// envFloat reads an env var as float64 with a default fallback.
+func envFloat(key string, def float64) float64 {
+	if v := os.Getenv(key); v != "" {
+		if f, err := strconv.ParseFloat(v, 64); err == nil {
+			return f
+		}
+	}
+	return def
 }

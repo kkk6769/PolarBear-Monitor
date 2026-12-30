@@ -1,8 +1,18 @@
 # PolarBear Monitor — 开发进度
 
-> 最后更新: 2026-06-26
+> 最后更新: 2026-12-30
 
 ---
+
+## v1.8 (2026-12-30)
+
+### 后端
+| 功能 | 说明 |
+|------|------|
+| 告警引擎 | 下线/CPU/内存/磁盘过载检测，持续超标判定 + 冷却去重 + 下线宽限期 |
+| FCM 推送 | `service-account.json` + OAuth2 调 FCM HTTP v1 API |
+| push/register | `POST /api/v1/push/register` 接收 App token，存 SQLite `push_tokens` |
+| 环境变量 | `POLARBEAR_ALERT_ENABLED/CPU/MEM/DISK/DURATION/OFFLINE_DURATION/COOLDOWN`、`POLARBEAR_FCM_CREDENTIALS` |
 
 ## v1.7 (2026-06-26)
 

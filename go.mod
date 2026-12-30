@@ -1,18 +1,20 @@
 module github.com/polarbear/monitor
 
-go 1.26
+go 1.26.0
 
 require (
 	github.com/glebarez/sqlite v1.11.0
 	github.com/gorilla/websocket v1.5.3
 	github.com/shirou/gopsutil/v4 v4.26.5
 	golang.org/x/crypto v0.48.0
+	golang.org/x/oauth2 v0.38.0
 	google.golang.org/grpc v1.81.1
 	gorm.io/gorm v1.31.1
 	sigs.k8s.io/yaml v1.6.0
 )
 
 require (
+	cloud.google.com/go/compute/metadata v0.9.0 // indirect
 	github.com/dustin/go-humanize v1.0.1 // indirect
 	github.com/ebitengine/purego v0.10.0 // indirect
 	github.com/glebarez/go-sqlite v1.21.2 // indirect

@@ -101,6 +101,14 @@ Install-Agent -Server IP:PORT
 | `POLARBEAR_HTTP_PORT` | `8000` | HTTP / WebSocket 端口 |
 | `POLARBEAR_GRPC_PORT` | `8090` | gRPC 端口（Agent 连接此端口） |
 | `POLARBEAR_DB_PATH` | `data/polarbear.db` | SQLite 数据库路径 |
+| `POLARBEAR_ALERT_ENABLED` | `false` | 启用告警（下线/过载） |
+| `POLARBEAR_ALERT_CPU` | `90` | CPU 告警阈值 (%) |
+| `POLARBEAR_ALERT_MEM` | `90` | 内存告警阈值 (%) |
+| `POLARBEAR_ALERT_DISK` | `90` | 磁盘告警阈值 (%) |
+| `POLARBEAR_ALERT_DURATION` | `10` | 过载持续秒数 |
+| `POLARBEAR_ALERT_OFFLINE_DURATION` | `30` | 下线持续秒数 |
+| `POLARBEAR_ALERT_COOLDOWN` | `300` | 同项告警冷却秒数 |
+| `POLARBEAR_FCM_CREDENTIALS` | `(空)` | FCM service-account.json 路径 |
 
 ### Agent（agent.yaml）
 
@@ -153,6 +161,7 @@ make dashboard-linux-amd64 # Linux Dashboard
 | `POST` | `/api/v1/admin/login` | 管理后台登录 |
 | `POST` | `/api/v1/admin/logout` | 管理后台登出 |
 | `GET` | `/api/v1/admin/check` | 检查登录状态 |
+| `POST` | `/api/v1/push/register` | 注册 FCM 推送 token |
 | `WS` | `/ws` | WebSocket 实时数据推送 |
 
 ---
